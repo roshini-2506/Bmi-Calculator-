@@ -1,0 +1,182 @@
+
+<style>
+h2.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+.tab-btn{padding:7px 20px;border:0.5px solid var(--color-border-secondary);background:transparent;border-radius:var(--border-radius-md);font-size:14px;cursor:pointer;color:var(--color-text-secondary);transition:all .15s}
+.tab-btn.active{background:var(--color-text-primary);color:var(--color-background-primary);border-color:transparent}
+.field-group{display:flex;flex-direction:column;gap:5px}
+.field-group label{font-size:13px;color:var(--color-text-secondary)}
+.field-group input{width:100%;box-sizing:border-box}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.calc-btn{width:100%;padding:10px;background:var(--color-text-primary);color:var(--color-background-primary);border:none;border-radius:var(--border-radius-md);font-size:15px;font-weight:500;cursor:pointer;margin-top:4px}
+.calc-btn:hover{opacity:.85}
+.result-card{background:var(--color-background-secondary);border-radius:var(--border-radius-lg);padding:1.25rem;display:none}
+.bmi-number{font-size:44px;font-weight:500;line-height:1}
+.category-pill{display:inline-block;font-size:13px;padding:3px 10px;border-radius:20px;margin-top:6px;font-weight:500}
+.scale-bar{height:10px;border-radius:5px;background:linear-gradient(to right,#378ADD 0%,#1D9E75 25%,#EF9F27 50%,#E24B4A 75%,#A32D2D 100%);position:relative;margin:8px 0 4px}
+.scale-marker{position:absolute;top:-4px;width:18px;height:18px;border-radius:50%;background:var(--color-text-primary);transform:translateX(-50%);transition:left .4s ease}
+.scale-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--color-text-secondary)}
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:14px}
+.detail-row:last-child{border-bottom:none}
+</style>
+
+<h2 class="sr-only">BMI Calculator — enter your height and weight to get your Body Mass Index.</h2>
+
+<div style="max-width:520px;margin:0 auto;padding:1rem 0">
+  <p style="font-size:13px;color:var(--color-text-secondary);margin:0 0 1rem">Body Mass Index · WHO classification</p>
+
+  <div style="display:flex;gap:8px;margin-bottom:1.5rem">
+    <button class="tab-btn active" id="tab-metric" onclick="switchTab('metric')">Metric (kg / cm)</button>
+    <button class="tab-btn" id="tab-imperial" onclick="switchTab('imperial')">Imperial (lbs / ft)</button>
+  </div>
+
+  <div id="form-metric" style="display:flex;flex-direction:column;gap:12px">
+    <div class="two-col">
+      <div class="field-group">
+        <label>Weight (kg)</label>
+        <input type="number" id="m-weight" placeholder="e.g. 70" min="1" max="300" step="0.1">
+      </div>
+      <div class="field-group">
+        <label>Height (cm)</label>
+        <input type="number" id="m-height" placeholder="e.g. 175" min="50" max="250" step="0.1">
+      </div>
+    </div>
+  </div>
+
+  <div id="form-imperial" style="display:none;flex-direction:column;gap:12px">
+    <div class="two-col">
+      <div class="field-group">
+        <label>Weight (lbs)</label>
+        <input type="number" id="i-weight" placeholder="e.g. 154" min="1" max="660" step="0.1">
+      </div>
+      <div class="field-group">
+        <label>Height (ft)</label>
+        <input type="number" id="i-ft" placeholder="e.g. 5" min="1" max="8" step="1">
+      </div>
+    </div>
+    <div class="field-group">
+      <label>Height (inches)</label>
+      <input type="number" id="i-in" placeholder="e.g. 9" min="0" max="11" step="1">
+    </div>
+  </div>
+
+  <div style="margin-top:12px">
+    <button class="calc-btn" onclick="calculate()">Calculate BMI</button>
+  </div>
+
+  <div class="result-card" id="result-card" style="margin-top:1.5rem">
+    <div style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap">
+      <div>
+        <div class="bmi-number" id="bmi-val">—</div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-top:2px">BMI score</div>
+      </div>
+      <div>
+        <span class="category-pill" id="cat-pill">—</span>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-top:2px">WHO category</div>
+      </div>
+    </div>
+
+    <div style="margin:1.25rem 0 0.5rem">
+      <div class="scale-bar">
+        <div class="scale-marker" id="marker" style="left:0%"></div>
+      </div>
+      <div class="scale-labels">
+        <span>Underweight</span><span>Normal</span><span>Overweight</span><span>Obese</span>
+      </div>
+    </div>
+
+    <div style="margin-top:1.25rem">
+      <div class="detail-row">
+        <span style="color:var(--color-text-secondary)">Ideal weight range</span>
+        <span id="ideal-range" style="font-weight:500">—</span>
+      </div>
+      <div class="detail-row">
+        <span style="color:var(--color-text-secondary)">Weight status</span>
+        <span id="weight-diff" style="font-weight:500">—</span>
+      </div>
+    </div>
+
+    <p id="health-tip" style="font-size:13px;color:var(--color-text-secondary);margin:1rem 0 0;padding-top:0.75rem;border-top:0.5px solid var(--color-border-tertiary)"></p>
+    <p style="font-size:11px;color:var(--color-text-tertiary);margin:0.5rem 0 0">BMI is a screening tool, not a diagnostic measure. Consult a healthcare professional for personalised advice.</p>
+  </div>
+</div>
+
+<script>
+let mode = 'metric';
+
+function switchTab(m) {
+  mode = m;
+  document.getElementById('tab-metric').classList.toggle('active', m==='metric');
+  document.getElementById('tab-imperial').classList.toggle('active', m==='imperial');
+  document.getElementById('form-metric').style.display = m==='metric'?'flex':'none';
+  document.getElementById('form-imperial').style.display = m==='imperial'?'flex':'none';
+  document.getElementById('result-card').style.display = 'none';
+}
+
+const CATS = [
+  {max:18.5, label:'Underweight', bg:'#B5D4F4', color:'#0C447C', tip:'Consider increasing caloric intake with nutrient-dense foods and consulting a healthcare professional.'},
+  {max:25.0, label:'Normal weight', bg:'#9FE1CB', color:'#085041', tip:'Great work! Maintain your weight through a balanced diet and regular physical activity.'},
+  {max:30.0, label:'Overweight', bg:'#FAC775', color:'#633806', tip:'Consider moderate dietary adjustments and increasing physical activity. A healthcare provider can offer personalised guidance.'},
+  {max:Infinity, label:'Obese', bg:'#F7C1C1', color:'#791F1F', tip:'It is strongly recommended to consult a healthcare professional for a personalised weight-management plan.'}
+];
+
+function bmiToMarkerPct(bmi) {
+  const clamped = Math.max(12, Math.min(45, bmi));
+  if (clamped < 18.5) return (clamped - 12) / (18.5 - 12) * 25;
+  if (clamped < 25)   return 25 + (clamped - 18.5) / (25 - 18.5) * 25;
+  if (clamped < 30)   return 50 + (clamped - 25) / (30 - 25) * 25;
+  return 75 + (clamped - 30) / (45 - 30) * 25;
+}
+
+function calculate() {
+  let wKg, hM;
+  if (mode === 'metric') {
+    wKg = parseFloat(document.getElementById('m-weight').value);
+    const hCm = parseFloat(document.getElementById('m-height').value);
+    hM = hCm / 100;
+  } else {
+    const lbs = parseFloat(document.getElementById('i-weight').value);
+    const ft = parseFloat(document.getElementById('i-ft').value) || 0;
+    const ins = parseFloat(document.getElementById('i-in').value) || 0;
+    wKg = lbs * 0.453592;
+    hM = (ft * 12 + ins) * 0.0254;
+  }
+
+  if (!wKg || !hM || wKg <= 0 || hM <= 0) {
+    alert('Please enter valid weight and height values.');
+    return;
+  }
+
+  const bmi = wKg / (hM * hM);
+  const cat = CATS.find(c => bmi < c.max);
+  const idealLow = 18.5 * hM * hM;
+  const idealHigh = 24.9 * hM * hM;
+
+  document.getElementById('bmi-val').textContent = bmi.toFixed(1);
+  const pill = document.getElementById('cat-pill');
+  pill.textContent = cat.label;
+  pill.style.background = cat.bg;
+  pill.style.color = cat.color;
+
+  document.getElementById('marker').style.left = bmiToMarkerPct(bmi).toFixed(1) + '%';
+
+  const ilLbs = (idealLow * 2.20462).toFixed(1);
+  const ihLbs = (idealHigh * 2.20462).toFixed(1);
+  document.getElementById('ideal-range').textContent =
+    idealLow.toFixed(1) + ' – ' + idealHigh.toFixed(1) + ' kg (' + ilLbs + ' – ' + ihLbs + ' lbs)';
+
+  const diff = wKg - idealHigh;
+  let diffTxt;
+  if (Math.abs(diff) < 0.5) {
+    diffTxt = 'At ideal weight';
+  } else if (diff > 0) {
+    diffTxt = diff.toFixed(1) + ' kg (' + (diff * 2.20462).toFixed(1) + ' lbs) above ideal';
+  } else {
+    diffTxt = Math.abs(diff).toFixed(1) + ' kg (' + (Math.abs(diff) * 2.20462).toFixed(1) + ' lbs) below ideal';
+  }
+  document.getElementById('weight-diff').textContent = diffTxt;
+  document.getElementById('health-tip').textContent = cat.tip;
+
+  const card = document.getElementById('result-card');
+  card.style.display = 'block';
+}
+</script>
